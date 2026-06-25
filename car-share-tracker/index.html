@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Family Car Share Tracker</title>
+  <!-- Google Fonts - Outfit & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Remix Icons CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
+  <!-- Supabase JS Client CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- App Container -->
+  <div class="app-container">
+    
+    <!-- Top Header Bar -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="logo-area">
+          <div class="logo-icon"><i class="ri-car-line"></i></div>
+          <div class="logo-text">
+            <h1>CarShare</h1>
+            <span class="logo-subtitle">Family Fleet</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="header-center">
+        <!-- Calendar Navigation Controls -->
+        <div class="calendar-nav">
+          <button id="prevBtn" class="btn-icon" title="Previous"><i class="ri-arrow-left-s-line"></i></button>
+          <button id="todayBtn" class="btn-secondary">Today</button>
+          <button id="nextBtn" class="btn-icon" title="Next"><i class="ri-arrow-right-s-line"></i></button>
+          <span id="currentDateTitle" class="current-date-title">June 2026</span>
+        </div>
+      </div>
+      
+      <div class="header-right">
+        <!-- Sync Status Widget -->
+        <div id="syncStatus" class="sync-status offline" title="Configure Database Connection" onclick="openSettingsModal()">
+          <i class="ri-settings-4-line"></i>
+          <span>Setup Sync</span>
+        </div>
+        
+        <!-- Active User Profile Switcher -->
+        <div id="activeUserProfile" class="active-profile-widget" onclick="openProfileModal()">
+          <span class="profile-name">Loading...</span>
+          <div class="profile-avatar" id="headerAvatar">U</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="app-workspace">
+      
+      <!-- Left Sidebar / Sidebar Controls -->
+      <aside class="app-sidebar">
+        
+        <!-- Car Selection Filter Panel -->
+        <div class="sidebar-section">
+          <h3 class="section-title">Select Car Filter</h3>
+          <div class="car-filter-segmented">
+            <button id="carFilterAll" class="filter-segment active" onclick="setCarFilter('all')">
+              <i class="ri-roadster-line"></i> Both
+            </button>
+            <button id="carFilterImpreza" class="filter-segment" onclick="setCarFilter('impreza')">
+              <span class="dot impreza"></span> Impreza
+            </button>
+            <button id="carFilterOutback" class="filter-segment" onclick="setCarFilter('outback')">
+              <span class="dot outback"></span> Outback
+            </button>
+          </div>
+        </div>
+
+        <!-- View Segmented Controls -->
+        <div class="sidebar-section">
+          <h3 class="section-title">Calendar View</h3>
+          <div class="view-segmented">
+            <button id="viewMonth" class="view-segment active" onclick="setViewMode('month')">Month</button>
+            <button id="viewWeek" class="view-segment" onclick="setViewMode('week')">Week</button>
+            <button id="viewAgenda" class="view-segment" onclick="setViewMode('agenda')">Agenda</button>
+          </div>
+        </div>
+
+        <!-- Mini Legend & Quick Stats -->
+        <div class="sidebar-section stats-panel">
+          <h3 class="section-title">Family Directory</h3>
+          <ul class="family-legend-list">
+            <li class="legend-item" onclick="openProfileModal()">
+              <span class="legend-color mom"></span>
+              <span class="legend-name">Mom</span>
+              <span class="legend-badge" id="stats-Mom">0 logs</span>
+            </li>
+            <li class="legend-item" onclick="openProfileModal()">
+              <span class="legend-color dad"></span>
+              <span class="legend-name">Dad</span>
+              <span class="legend-badge" id="stats-Dad">0 logs</span>
+            </li>
+            <li class="legend-item" onclick="openProfileModal()">
+              <span class="legend-color violet"></span>
+              <span class="legend-name">Violet</span>
+              <span class="legend-badge" id="stats-Violet">0 logs</span>
+            </li>
+            <li class="legend-item" onclick="openProfileModal()">
+              <span class="legend-color noah"></span>
+              <span class="legend-name">Noah</span>
+              <span class="legend-badge" id="stats-Noah">0 logs</span>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Calendar Stage Area -->
+      <main class="calendar-stage">
+        
+        <!-- Month Grid View -->
+        <div id="monthViewContainer" class="calendar-view month-view active">
+          <!-- Calendar Days of Week Header -->
+          <div class="month-header">
+            <div>Sun</div>
+            <div>Mon</div>
+            <div>Tue</div>
+            <div>Wed</div>
+            <div>Thu</div>
+            <div>Fri</div>
+            <div>Sat</div>
+          </div>
+          <!-- Calendar Days Grid -->
+          <div id="monthDaysGrid" class="month-days-grid">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Week View Container -->
+        <div id="weekViewContainer" class="calendar-view week-view">
+          <div class="week-layout">
+            <!-- Left Time Column -->
+            <div class="week-time-gutter">
+              <div class="time-header-cell">Time</div>
+              <!-- Hours will be dynamic or static (6 AM to 11 PM for neatness) -->
+              <div class="time-hour-cells" id="weekTimeHourCells"></div>
+            </div>
+            <!-- Weekly Columns Container -->
+            <div class="week-columns-wrapper">
+              <div class="week-days-header" id="weekDaysHeaderGrid">
+                <!-- Dynamically populated (Mon 22, Tue 23, etc) -->
+              </div>
+              <div class="week-columns-grid" id="weekColumnsGrid">
+                <!-- Dynamic columns with background hour slots and absolute event cards -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Agenda List View -->
+        <div id="agendaViewContainer" class="calendar-view agenda-view">
+          <div class="agenda-wrapper">
+            <h2 class="agenda-title">Upcoming Reservations</h2>
+            <div id="agendaList" class="agenda-list">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+
+    <!-- Floating Action Button (FAB) for new Booking -->
+    <button class="fab-btn" onclick="openBookingModal()" title="Log New Usage">
+      <i class="ri-add-line"></i>
+    </button>
+  </div>
+
+  <!-- BOOKING MODAL -->
+  <div id="bookingModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modalTitle">Book a Car</h2>
+        <button class="btn-icon modal-close-btn" onclick="closeBookingModal()"><i class="ri-close-line"></i></button>
+      </div>
+      <form id="bookingForm" onsubmit="handleBookingSubmit(event)">
+        <input type="hidden" id="editBookingId">
+        
+        <div class="modal-body">
+          <!-- Driver Selection -->
+          <div class="form-group">
+            <label class="form-label">Who is driving?</label>
+            <div class="user-selector-grid">
+              <label class="user-chip-label">
+                <input type="radio" name="bookingUser" value="Mom" checked>
+                <span class="user-chip color-mom"><span class="avatar-dot"></span> Mom</span>
+              </label>
+              <label class="user-chip-label">
+                <input type="radio" name="bookingUser" value="Dad">
+                <span class="user-chip color-dad"><span class="avatar-dot"></span> Dad</span>
+              </label>
+              <label class="user-chip-label">
+                <input type="radio" name="bookingUser" value="Violet">
+                <span class="user-chip color-violet"><span class="avatar-dot"></span> Violet</span>
+              </label>
+              <label class="user-chip-label">
+                <input type="radio" name="bookingUser" value="Noah">
+                <span class="user-chip color-noah"><span class="avatar-dot"></span> Noah</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Car Selection -->
+          <div class="form-group">
+            <label class="form-label">Which car?</label>
+            <div class="car-selector-row">
+              <label class="car-chip-label">
+                <input type="radio" name="bookingCar" value="Impreza" checked>
+                <div class="car-card impreza-card">
+                  <i class="ri-roadster-fill"></i>
+                  <span class="car-name">Impreza</span>
+                  <span class="car-desc">Compact Hatchback</span>
+                </div>
+              </label>
+              <label class="car-chip-label">
+                <input type="radio" name="bookingCar" value="Outback">
+                <div class="car-card outback-card">
+                  <i class="ri-suv-fill"></i>
+                  <span class="car-name">Outback</span>
+                  <span class="car-desc">All-Wheel SUV</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Date & Time Options -->
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label class="form-label" for="bookingDate">Date</label>
+              <input type="date" id="bookingDate" class="form-input" required>
+            </div>
+            <div class="form-group check-inline">
+              <label class="checkbox-container">
+                <input type="checkbox" id="bookingAllDay" onchange="toggleAllDay(this.checked)">
+                <span class="checkmark"></span>
+                <span class="checkbox-label">All Day Booking</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-row" id="timeFieldsRow">
+            <div class="form-group flex-1">
+              <label class="form-label" for="bookingStartTime">Start Time</label>
+              <input type="time" id="bookingStartTime" class="form-input" value="09:00">
+            </div>
+            <div class="form-group flex-1">
+              <label class="form-label" for="bookingEndTime">End Time</label>
+              <input type="time" id="bookingEndTime" class="form-input" value="10:00">
+            </div>
+          </div>
+
+          <!-- Purpose / Destination -->
+          <div class="form-group">
+            <label class="form-label" for="bookingPurpose">What do you need it for?</label>
+            <input type="text" id="bookingPurpose" class="form-input" placeholder="e.g., Target run, Soccer match..." required>
+          </div>
+
+          <!-- Quick Access Purpose Tags -->
+          <div class="form-group">
+            <label class="form-label-small">Quick Shortcuts</label>
+            <div class="quick-tags-container">
+              <button type="button" class="quick-tag" onclick="quickFillPurpose('Shopping')"><i class="ri-shopping-bag-line"></i> Shopping</button>
+              <button type="button" class="quick-tag" onclick="quickFillPurpose('IN-N-OUT')"><i class="ri-restaurant-line"></i> IN-N-OUT</button>
+              <button type="button" class="quick-tag" onclick="quickFillPurpose('Lisa\'s')"><i class="ri-home-4-line"></i> Lisa's</button>
+              <button type="button" class="quick-tag" onclick="quickFillPurpose('Reffing')"><i class="ri-whistle-line"></i> Reffing</button>
+              <button type="button" class="quick-tag" onclick="quickFillPurpose('Friends')"><i class="ri-group-line"></i> Friends</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" onclick="closeBookingModal()">Cancel</button>
+          <button type="button" id="deleteBookingBtn" class="btn-danger hide" onclick="handleDeleteBooking()">Delete</button>
+          <button type="submit" id="saveBookingBtn" class="btn-primary">Reserve Car</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PROFILE MODAL / WHO ARE YOU? -->
+  <div id="profileModal" class="modal-overlay">
+    <div class="modal-card profile-card">
+      <div class="modal-header">
+        <h2>Who is using the app?</h2>
+        <button class="btn-icon modal-close-btn" onclick="closeProfileModal()"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body text-center">
+        <p class="profile-prompt-text">Select your profile to automatically pre-fill bookings and track stats.</p>
+        
+        <div class="profile-selection-grid">
+          <div class="profile-card-option" onclick="setActiveUser('Mom')">
+            <div class="profile-select-avatar avatar-mom">Mom</div>
+            <h3>Mom</h3>
+          </div>
+          <div class="profile-card-option" onclick="setActiveUser('Dad')">
+            <div class="profile-select-avatar avatar-dad">Dad</div>
+            <h3>Dad</h3>
+          </div>
+          <div class="profile-card-option" onclick="setActiveUser('Violet')">
+            <div class="profile-select-avatar avatar-violet">Violet</div>
+            <h3>Violet</h3>
+          </div>
+          <div class="profile-card-option" onclick="setActiveUser('Noah')">
+            <div class="profile-select-avatar avatar-noah">Noah</div>
+            <h3>Noah</h3>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Booking Details Popover/Tooltip -->
+  <div id="bookingPopover" class="booking-popover hide">
+    <div class="popover-arrow"></div>
+    <div class="popover-content">
+      <div class="popover-header">
+        <span class="popover-user-badge" id="popoverUser">User</span>
+        <button class="btn-icon popover-close" onclick="closePopover()"><i class="ri-close-line"></i></button>
+      </div>
+      <h3 id="popoverPurpose" class="popover-title">Purpose</h3>
+      <div class="popover-details">
+        <div class="detail-item"><i class="ri-car-fill"></i> <span id="popoverCar">Car</span></div>
+        <div class="detail-item"><i class="ri-time-line"></i> <span id="popoverTime">Time</span></div>
+      </div>
+      <div class="popover-footer">
+        <button class="btn-text btn-edit" id="popoverEditBtn"><i class="ri-edit-line"></i> Edit</button>
+        <button class="btn-text btn-delete-text" id="popoverDeleteBtn"><i class="ri-delete-bin-line"></i> Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL (SUPABASE) -->
+  <div id="settingsModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Database Sync Settings</h2>
+        <button class="btn-icon modal-close-btn" onclick="closeSettingsModal()"><i class="ri-close-line"></i></button>
+      </div>
+      <form id="settingsForm" onsubmit="handleSettingsSubmit(event)">
+        <div class="modal-body">
+          <p class="profile-prompt-text" style="margin-bottom: 12px; text-align: left;">
+            Enter your Supabase project credentials to sync car bookings in real-time across family members' devices. Leave blank to run offline.
+          </p>
+          <div class="form-group">
+            <label class="form-label" for="supabaseUrl">Supabase URL</label>
+            <input type="url" id="supabaseUrl" class="form-input" placeholder="https://your-project.supabase.co" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="supabaseKey">Supabase Anon Key</label>
+            <input type="password" id="supabaseKey" class="form-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." required>
+          </div>
+          
+          <div id="settingsConnectionStatus" class="connection-status-info">
+            Status: <span style="font-weight: 700; color: var(--color-warning);">Offline (Local Only)</span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" onclick="closeSettingsModal()">Cancel</button>
+          <button type="button" class="btn-danger hide" id="disconnectDbBtn" onclick="disconnectSupabase()">Disconnect</button>
+          <button type="submit" class="btn-primary">Connect & Sync</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Center -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Custom App Scripts -->
+  <script src="app.js"></script>
+</body>
+</html>
